@@ -1,0 +1,43 @@
+name: Update On-Duty Pharmacy
+
+on:
+  # 1. Manuel olarak "Run workflow" butonuyla çalıştırmak için
+  workflow_dispatch:
+
+  # 2. Zamanlanmış olarak çalıştırmak için
+  schedule:
+    # "cron" zamanlayıcı (UTC saat dilimine göredir)
+    # Her gün Türkiye saati ile 00:05'te çalıştırır
+    # (00:05 TRT = 21:05 UTC)
+    - cron: '5 21 * * *'
+
+jobs:
+  # "update" adında bir iş (job) tanımlıyoruz
+  update:
+    runs-on: ubuntu-latest # İşin çalışacağı sanal makine (Ubuntu)
+
+    steps:
+      # Adım 1: Kodu indir (git pull gibi)
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      # Adım 2: Node.js'i kur
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18' # Veya '20', kullandığınız versiyon
+
+      # Adım 3: Gerekli paketleri kur (axios, supabase-js)
+      # Not: package.json dosyanız varsa 'npm install' demek yeterlidir
+      - name: Install dependencies
+        run: npm install axios @supabase/supabase-js
+
+      # Adım 4: Script'i çalıştır
+      - name: Run update script
+        # GitHub Secrets'ı (Adım 2'de ayarladık) script'e "env" ile aktar
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+        run: |
+          node updatePharmacy.js
